@@ -29,6 +29,14 @@ except ImportError:
     print("Error: beautifulsoup4 is not installed. Install it using: pip install beautifulsoup4")
     sys.exit(1)
 
+try:
+    from dotenv import load_dotenv
+    # Load environment variables from .env file
+    load_dotenv()
+except ImportError:
+    print("Warning: python-dotenv is not installed. Install it using: pip install python-dotenv")
+    print("Continuing without .env file support...")
+
 
 class LinkedInPostScraper:
     """Scraper for LinkedIn post details."""
@@ -982,12 +990,17 @@ def main():
     
     print(f"\nScraping post: {post_url}\n")
     
-    # Use provided credentials for login
-    email = "gnksip@gmail.com"
-    password = "Kalel@123)"
+    # Use credentials from environment variables
+    email = os.getenv('LINKEDIN_EMAIL')
+    password = os.getenv('LINKEDIN_PASSWORD')
     
-    print("Using provided credentials for automatic login...")
-    print("This will allow access to more post details.\n")
+    if not email or not password:
+        print("⚠ Warning: LinkedIn credentials not found in .env file")
+        print("   Please set LINKEDIN_EMAIL and LINKEDIN_PASSWORD in .env file")
+        print("   Continuing without automatic login...\n")
+    else:
+        print("Using credentials from .env file for automatic login...")
+        print("This will allow access to more post details.\n")
     
     # Check for remote debugging port option
     remote_port = None
@@ -1144,37 +1157,41 @@ def main():
                     try:
                         from email_generator import EmailSender
                         
-                        # Default Gmail credentials (automatically used)
-                        sender_email = "gnksip@gmail.com"
-                        sender_password = "zafq gaat oilu zbhe"  # App password
+                        # Get Gmail credentials from environment variables
+                        sender_email = os.getenv('GMAIL_EMAIL')
+                        sender_password = os.getenv('GMAIL_APP_PASSWORD')
                         
-                        print(f"\nSending email to {email['recipient']}...")
-                        print(f"From: {sender_email}")
-                        
-                        # Attach the resume that was used
-                        attachments = []
-                        if os.path.exists(resume_path):
-                            attachments.append(resume_path)
-                            print(f"  Attaching resume: {os.path.basename(resume_path)}")
-                        
-                        # Remove spaces from password (Gmail accepts both formats)
-                        sender_password = sender_password.replace(" ", "")
-                        
-                        email_sender = EmailSender()
-                        success = email_sender.send_gmail(
-                            sender_email=sender_email,
-                            app_password=sender_password,
-                            recipient_email=email['recipient'],
-                            subject=email['subject'],
-                            body=email['body'],
-                            sender_name="Gaurav",
-                            attachments=attachments if attachments else None
-                        )
-                        
-                        if success:
-                            print("✓ Email sent successfully!")
+                        if not sender_email or not sender_password:
+                            print("⚠ Error: Gmail credentials not found in .env file")
+                            print("   Please set GMAIL_EMAIL and GMAIL_APP_PASSWORD in .env file")
                         else:
-                            print("✗ Failed to send email. Please check the error messages above.")
+                            print(f"\nSending email to {email['recipient']}...")
+                            print(f"From: {sender_email}")
+                            
+                            # Attach the resume that was used
+                            attachments = []
+                            if os.path.exists(resume_path):
+                                attachments.append(resume_path)
+                                print(f"  Attaching resume: {os.path.basename(resume_path)}")
+                            
+                            # Remove spaces from password (Gmail accepts both formats)
+                            sender_password = sender_password.replace(" ", "")
+                            
+                            email_sender = EmailSender()
+                            success = email_sender.send_gmail(
+                                sender_email=sender_email,
+                                app_password=sender_password,
+                                recipient_email=email['recipient'],
+                                subject=email['subject'],
+                                body=email['body'],
+                                sender_name="Gaurav",
+                                attachments=attachments if attachments else None
+                            )
+                            
+                            if success:
+                                print("✓ Email sent successfully!")
+                            else:
+                                print("✗ Failed to send email. Please check the error messages above.")
                     except ImportError:
                         print("⚠ Email sender module not found.")
                     except Exception as e:
